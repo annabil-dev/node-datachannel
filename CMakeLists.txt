@@ -15,6 +15,11 @@ include_directories(${CMAKE_JS_INC})
 
 if(WIN32)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    if(MSVC)
+        # Control Flow Guard must be set BEFORE FetchContent/add_subdirectory and add_library
+        add_compile_options(/guard:cf)
+        add_link_options(/GUARD:CF /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA)
+    endif()
 else()
     set(OPENSSL_USE_STATIC_LIBS TRUE)
 endif()
@@ -120,13 +125,6 @@ add_library(${PROJECT_NAME} SHARED ${SRC_FILES})
 set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 17)
 set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "" SUFFIX ".node")
 
-# Set the output directory for all build types
-# set_target_properties(${PROJECT_NAME} PROPERTIES
-#     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/binary
-#     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/binary
-#     ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/binary
-# )
-
 if(NOT CMAKE_JS_INC)
     execute_process(
         COMMAND node -e "console.log(require('path').resolve(process.execPath, '..', '..', 'include', 'node'))"
@@ -164,10 +162,8 @@ if(WIN32)
 endif()
 
 if(MSVC)
-    # Control Flow Guard (compile + link) for node_datachannel and FetchContent deps
-    add_compile_options(/guard:cf)
-    add_link_options(/GUARD:CF /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    target_compile_options(${PROJECT_NAME} PRIVATE /guard:cf)
+    target_link_options(${PROJECT_NAME} PRIVATE /GUARD:CF /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA)
 endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE ${LINK_LIBRARIES})
