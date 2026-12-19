@@ -1,11 +1,10 @@
-MYTH Transfer — Candidate V4 MPL-2.0 Corresponding Source Offer (DRAFT)
-=====================================================================
-Status: DRAFT (staged locally; NOT finalized until CI builds and hashes
-        the complete recursive corresponding-source archive alongside
-        the rebuilt CFG-enabled, signed Windows x64 binary.)
+MYTH Transfer — Candidate V4 MPL-2.0 Corresponding Source Offer
+==============================================================
+Status: VERIFIED CI ARTIFACT (Run #50454516361, commit 6451b836faf7c7039b8099e0988c4c176d72d503)
 
 Primary Components & Upstream Pins:
 - node-datachannel: 0.33.7 (MPL-2.0)
+  Fork repo: https://github.com/annabil-dev/node-datachannel
   Upstream repo: https://github.com/murat-dogan/node-datachannel
 - libdatachannel: v0.24.6 (MPL-2.0)
   Upstream repo: https://github.com/paullouisageneau/libdatachannel
@@ -14,6 +13,14 @@ Primary Components & Upstream Pins:
 - usrsctp: BSD-3-Clause
 - libjuice: MPL-2.0
 - plog: MIT
+
+Verified CI Artifacts (GitHub Actions Run #50454516361):
+- Platform binary : node_datachannel.node (7,477,760 B, PE32+, CFG 0x4160, 6074 functions)
+  SHA-256         : 81C2D1F508E2A45F3392B5F762ED9B8CB3155C2134DCF533E5FB51E485620B81
+- Source offer    : source-offer-win32-x64.tar.gz
+  SHA-256         : 3ADA4E102F8C5E713ABC794830B70580386ADEABF5F5E367F0C3631ECC2FAA35
+- Provenance      : GitHub Artifact Attestation (SLSA/in-toto), verified via:
+                    gh attestation verify <file> --repo annabil-dev/node-datachannel
 
 Bundled License/Notice Reference Checksums (from D.3.7.89-NOTICE-FILE-INVENTORY.json):
 - MPL-2.0-node-datachannel-wrapper-LICENSE.txt : 1F256ECAD192880510E84AD60474EAB7589218784B9A50BC7CEEE34C2B91F1D5 (16725 B)
@@ -25,9 +32,10 @@ Bundled License/Notice Reference Checksums (from D.3.7.89-NOTICE-FILE-INVENTORY.
 - MIT-plog-LICENSE.txt                         : B88260CD359627F608E831653DB4E23E639A6C044CB4E4BABDFF51898C7BC7E5 (1092 B)
 - THIRD-PARTY-NOTICES.md                       : F885E2901D1EDC9393C0ABF031114DD2439F0D07510EBDEBFAFC595DCE380052 (2656 B)
 
-Pending CI Finalization Fields (DO NOT SHIP AS FINAL UNTIL POPULATED):
-- Corresponding source archive artifact : source-offer-win32-x64.tar.gz (PENDING CI)
-- Source archive SHA-256                : PENDING CI BUILD
-- Signed release tag / commit SHA       : PENDING BLOCKER #3 (GPG/SSH signed commit)
-- Rebuilt .node SHA-256 (with CFG)      : PENDING BLOCKER #1 (MSVC /guard:cf rebuild)
-- Lockfile reconciliation (9 mismatches): PENDING UPSTREAM REPO UPDATE
+Build Instructions (Windows x64 with CFG):
+  cmake-js build -a x64 --CDCMAKE_TOOLCHAIN_FILE="C:\vcpkg\scripts\buildsystems\vcpkg.cmake" \
+    --CDVCPKG_TARGET_TRIPLET=x64-windows-static-cfg \
+    --CDVCPKG_OVERLAY_TRIPLETS="%CD%\triplets"
+
+Remaining Release-Blocking Gate Note:
+- Authenticode signature (Blocker #4) pending owner OV/EV code-signing certificate.
