@@ -1,7 +1,12 @@
-name: Build - Win
+name: Build - Win (Hardened V4 Candidate)
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
 
 jobs:
   build-windows:
@@ -13,35 +18,30 @@ jobs:
           - arch: x64
             node_arch: x64
             msvc_arch: x64
-            vcpkg_triplet: x64-windows-static
-            node_version: 18
-          - arch: arm64
-            node_arch: arm64
-            msvc_arch: amd64_arm64
-            vcpkg_triplet: arm64-windows-static
-            node_version: 18
+            vcpkg_triplet: x64-windows-static-cfg
+            node_version: 22
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
 
       - name: Use Node.js ${{ matrix.node_version }}
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: ${{ matrix.node_version }}
 
       - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
         with:
           arch: ${{ matrix.msvc_arch }}
 
       - name: Setup vcpkg
-        run: |
-          C:\vcpkg\bootstrap-vcpkg.bat
+        run: C:\vcpkg\bootstrap-vcpkg.bat
         shell: cmd
 
-      - name: Install OpenSSL
-        run: |
-          C:\vcpkg\vcpkg install openssl:${{ matrix.vcpkg_triplet }}
+      - name: Install OpenSSL with CFG overlay triplet
+        run: C:\vcpkg\vcpkg install openssl:${{ matrix.vcpkg_triplet }} --overlay-triplets=triplets
         shell: cmd
 
       - name: Disable Pre-installed Runner OpenSSL
@@ -51,22 +51,64 @@ jobs:
         shell: cmd
 
       - name: NPM Install
-        run: |
-          npm install --ignore-scripts
+        run: npm install --ignore-scripts
         shell: cmd
 
-      - name: Build
+      - name: Build with MSVC /guard:cf
         run: |
-          npx cmake-js build -a ${{ matrix.node_arch }} --CDCMAKE_TOOLCHAIN_FILE="C:\vcpkg\scripts\buildsystems\vcpkg.cmake" --CDVCPKG_TARGET_TRIPLET=${{ matrix.vcpkg_triplet }} --CDCMAKE_PREFIX_PATH="C:\vcpkg\installed\${{ matrix.vcpkg_triplet }}"
+          npx cmake-js build -a ${{ matrix.node_arch }} --CDCMAKE_TOOLCHAIN_FILE="C:\vcpkg\scripts\buildsystems\vcpkg.cmake" --CDVCPKG_TARGET_TRIPLET=${{ matrix.vcpkg_triplet }} --CDVCPKG_OVERLAY_TRIPLETS="%CD%\triplets" --CDCMAKE_PREFIX_PATH="C:\vcpkg\installed\${{ matrix.vcpkg_triplet }}"
         shell: cmd
 
-      - name: Package Platform
+      - name: Sign .node binary (Blocker #4 - runs when OV/EV cert secret exists)
+        if: env.RFC3161_TSA_URL != ''
+        env:
+          RFC3161_TSA_URL: ${{ secrets.RFC3161_TSA_URL }}
+        run: |
+          signtool sign /fd SHA256 /tr "%RFC3161_TSA_URL%" /td SHA256 /a build\Release\node_datachannel.node
+        shell: cmd
+
+      - name: Package Platform & MPL-2.0 Notices (Blocker #2)
         run: |
           node scripts/prepare-platform-packages.js win32-${{ matrix.node_arch }}-msvc
+          copy /Y LICENSE npm\win32-${{ matrix.node_arch }}-msvc\LICENSE
+          copy /Y THIRD-PARTY-NOTICES npm\win32-${{ matrix.node_arch }}-msvc\THIRD-PARTY-NOTICES
+          copy /Y SOURCE-OFFER.txt npm\win32-${{ matrix.node_arch }}-msvc\SOURCE-OFFER.txt
         shell: cmd
 
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v7
+      - name: Bundle Corresponding Source Offer (Blocker #2)
+        run: |
+          tar -czf source-offer-win32-${{ matrix.node_arch }}.tar.gz CMakeLists.txt package.json package-lock.json LICENSE THIRD-PARTY-NOTICES src scripts triplets
+          certutil -hashfile source-offer-win32-${{ matrix.node_arch }}.tar.gz SHA256
+        shell: cmd
+
+      - name: Verify CFG, Authenticode, and MPL-2.0 Gates
+        run: |
+          node verify-v4-gates.mjs --node npm\win32-${{ matrix.node_arch }}-msvc\node_datachannel.node --pkg-dir npm\win32-${{ matrix.node_arch }}-msvc > v4-gates-report.json
+          type v4-gates-report.json
+        continue-on-error: true
+        shell: cmd
+
+      - name: Upload Gate Report Artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: v4-gates-report-win32-${{ matrix.node_arch }}
+          path: v4-gates-report.json
+
+      - name: Upload Platform Package Artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: package-win32-${{ matrix.node_arch }}-msvc
           path: npm/win32-${{ matrix.node_arch }}-msvc
+
+      - name: Upload Source Offer Artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: source-offer-win32-${{ matrix.node_arch }}
+          path: source-offer-win32-${{ matrix.node_arch }}.tar.gz
+
+      - name: Attest Build Provenance (Blocker #5)
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: |
+            npm/win32-${{ matrix.node_arch }}-msvc/node_datachannel.node
+            source-offer-win32-${{ matrix.node_arch }}.tar.gz

@@ -163,6 +163,13 @@ if(WIN32)
     list(APPEND LINK_LIBRARIES crypt32.lib)
 endif()
 
+if(MSVC)
+    # Control Flow Guard (compile + link) for node_datachannel and FetchContent deps
+    add_compile_options(/guard:cf)
+    add_link_options(/GUARD:CF /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 target_link_libraries(${PROJECT_NAME} PRIVATE ${LINK_LIBRARIES})
 
 if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android")

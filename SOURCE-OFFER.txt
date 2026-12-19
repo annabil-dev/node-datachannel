@@ -1,0 +1,33 @@
+MYTH Transfer — Candidate V4 MPL-2.0 Corresponding Source Offer (DRAFT)
+=====================================================================
+Status: DRAFT (staged locally; NOT finalized until CI builds and hashes
+        the complete recursive corresponding-source archive alongside
+        the rebuilt CFG-enabled, signed Windows x64 binary.)
+
+Primary Components & Upstream Pins:
+- node-datachannel: 0.33.7 (MPL-2.0)
+  Upstream repo: https://github.com/murat-dogan/node-datachannel
+- libdatachannel: v0.24.6 (MPL-2.0)
+  Upstream repo: https://github.com/paullouisageneau/libdatachannel
+- OpenSSL: built via vcpkg x64-windows-static-cfg overlay (Apache-2.0)
+- libsrtp: BSD-3-Clause
+- usrsctp: BSD-3-Clause
+- libjuice: MPL-2.0
+- plog: MIT
+
+Bundled License/Notice Reference Checksums (from D.3.7.89-NOTICE-FILE-INVENTORY.json):
+- MPL-2.0-node-datachannel-wrapper-LICENSE.txt : 1F256ECAD192880510E84AD60474EAB7589218784B9A50BC7CEEE34C2B91F1D5 (16725 B)
+- MPL-2.0-libdatachannel-LICENSE.txt           : FAB3DD6BDAB226F1C08630B1DD917E11FCB4EC5E1E020E2C16F83A0A13863E85 (16726 B)
+- MPL-2.0-libjuice-LICENSE.txt                 : CDE215E5B42363EB28CA2462C4558FF4807B38F383C537624C31E44657AC58F4 (17099 B)
+- Apache-2.0-OpenSSL-LICENSE.txt               : 7D5450CB2D142651B8AFA315B5F238EFC805DAD827D91BA367D8516BC9D49E7A (10175 B)
+- BSD-3-Clause-libsrtp-LICENSE.txt             : 8E19D42A1EEC9561F3F347253DDF2E385C55F392F025BB0FD41B88DBF38DB5AE (1614 B)
+- BSD-3-Clause-usrsctp-LICENSE.md              : 654779A3C456296FE43D4F452A441A257F0AFB2F3A7495CDE5D35D02F08E916D (1527 B)
+- MIT-plog-LICENSE.txt                         : B88260CD359627F608E831653DB4E23E639A6C044CB4E4BABDFF51898C7BC7E5 (1092 B)
+- THIRD-PARTY-NOTICES.md                       : F885E2901D1EDC9393C0ABF031114DD2439F0D07510EBDEBFAFC595DCE380052 (2656 B)
+
+Pending CI Finalization Fields (DO NOT SHIP AS FINAL UNTIL POPULATED):
+- Corresponding source archive artifact : source-offer-win32-x64.tar.gz (PENDING CI)
+- Source archive SHA-256                : PENDING CI BUILD
+- Signed release tag / commit SHA       : PENDING BLOCKER #3 (GPG/SSH signed commit)
+- Rebuilt .node SHA-256 (with CFG)      : PENDING BLOCKER #1 (MSVC /guard:cf rebuild)
+- Lockfile reconciliation (9 mismatches): PENDING UPSTREAM REPO UPDATE
